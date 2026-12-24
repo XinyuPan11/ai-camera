@@ -76,7 +76,7 @@ const warm = () => { const c = document.createElement('canvas'); c.width = c.hei
 const calm = async () => { while (S.view === 'camera' && !S.pool.length && !(coach.state === 'ready' && performance.now() - coach.at > 2500)) await later(300); };
 const opened = eyes(); opened.catch(() => {});
 opened.then(() => agreed).then(warm).then(calm).then(() => vision.initStill()).then(() => layers.init()).then(() => store.set(MET, 1)).catch(e => console.warn('修图模型没准备好，出片时再试', e));
-voice.setOn(set.voice); voice.load(['hello', 'aim', 'stepL', 'stepR', 'stepBack', 'shade', 'raise', 'lower', 'closer', 'shutter', 'moveL', 'moveR', 'overhead', 'level', 'squat', 'backoff', 'nearer', 'whole', ...Object.keys(CUES)]);
+voice.setOn(set.voice); voice.load(['hello']); opened.catch(() => {}).then(() => voice.load(['aim', 'stepL', 'stepR', 'stepBack', 'shade', 'raise', 'lower', 'closer', 'shutter', 'moveL', 'moveR', 'overhead', 'level', 'squat', 'backoff', 'nearer', 'whole', ...Object.keys(CUES)]));   // 几十句语音等识别到位再下，不和它抢网速
 
 const ERR = { NotAllowedError: denied, NotFoundError: '没有找到摄像头。', NotReadableError: '相机正被其他应用占用，关掉它再试。', OverconstrainedError: '这个镜头打不开，刷新页面再试。' };
 $('open').onclick = async () => {
@@ -89,7 +89,7 @@ $('open').onclick = async () => {
     msg.textContent = '正在准备识别模型，第一次会久一点…'; await Promise.race([opened.catch(() => {}), later(1500)]);
     if (await motion !== 'denied' && !S.hears) { S.hears = true; addEventListener('deviceorientation', e => { if (e.beta == null) return; const g = angle(), a = attitude(e.beta, e.gamma, g), t = performance.now(); hold(a, t); S.att = { ...a, roll: wrap(a.roll - S.q), at: t };
       if (e.alpha != null) tracker.push(rotation(e.alpha, e.beta, e.gamma, S.q - g), t); }); }
-    if (!await sound) { set.voice = false; voice.setOn(false); voiceUI('点我开语音'); }
+    sound.then(ok => { if (!ok) { set.voice = false; voice.setOn(false); voiceUI('点我开语音'); } });   // 网慢时那句“你好”要下很久，不等它
     history.replaceState({ at: 'start' }, ''); history.pushState({ at: 'camera' }, ''); show('camera'); wake(); loop();
   } catch (e) { console.error(e); msg.textContent = ERR[e.name] ?? e.message ?? '打不开相机'; }
   btn.disabled = opening = false;

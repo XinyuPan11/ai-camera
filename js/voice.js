@@ -13,7 +13,7 @@ export async function unlock() {
   if (!el) { el = new Audio(); el.setAttribute('playsinline', ''); el.onended = el.onerror = () => { onend = null; }; }
   if (!on) { el.muted = true; }
   el.src = clips.hello ?? new URL('../audio/hello.mp3', import.meta.url).href; onend = true;
-  try { await el.play(); return true; } catch (e) { console.warn('语音没放出来', e); onend = null; return false; } finally { el.muted = false; }
+  try { await el.play(); return true; } catch (e) { if (e.name === 'AbortError') return true; console.warn('语音没放出来', e); onend = null; return false; } finally { el.muted = false; }
 }
 let guard;
 export function say(id) {
