@@ -1,0 +1,31 @@
+AI 相机用到的模型和工具，以及各自的许可
+Third-party models and libraries used by this page
+
+models/people-2.onnx      RTMO-t (open-mmlab/mmpose), ONNX by huggingface.co/Xenova/RTMO-t          Apache-2.0
+models/matte-2.onnx       MODNet (github.com/ZHKKKe/MODNet)                                         Apache-2.0
+models/subject.onnx       U2-Netp (github.com/xuebinqin/U-2-Net), ONNX by danielgatis/rembg         Apache-2.0
+models/scene-2.onnx       Perception Encoder PE-Core-T16-384, image encoder (Meta),
+                          github.com/facebookresearch/perception_models,
+                          weights from huggingface.co/timm/PE-Core-T-16-384                          Apache-2.0
+models/face.task, person.tflite, pose-full.task, vendor/vision_bundle.mjs, vendor/wasm/*
+                          MediaPipe (Google)                                                        Apache-2.0
+vendor/ort/*              ONNX Runtime Web (Microsoft)                                              MIT
+
+改动说明：people-2、matte-2、scene-2 的权重由 32 位存成 16 位，打开时还原；scene-2 只保留了看图的那一半。
+Changes: weights of people-2, matte-2 and scene-2 are stored as float16 and cast back to float32 on load;
+scene-2 contains only the image encoder, exported to ONNX.
+
+Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0
+MIT License (ONNX Runtime): Copyright (c) Microsoft Corporation
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the Software without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and
+to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of
+the Software.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF
+CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+IN THE SOFTWARE.

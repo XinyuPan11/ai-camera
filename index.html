@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<meta name="format-detection" content="telephone=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>AI 相机</title>
+<meta name="description" content="打开就能用的相机：告诉你往哪转、裁哪一块，拍完自动修好。照片只在你的手机里处理。">
+<meta property="og:title" content="AI 相机"><meta property="og:description" content="告诉你往哪转、裁哪一块，拍完自动修好。照片不会上传。"><meta property="og:type" content="website">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="start">
+  <svg class="scene" viewBox="0 0 360 440" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#15171c"/><stop offset=".42" stop-color="#4a4650"/><stop offset=".8" stop-color="#c98a62"/></linearGradient>
+      <mask id="cut"><rect width="360" height="440" fill="#fff"/><rect x="66" y="68" width="228" height="304" fill="#000"/></mask>
+    </defs>
+    <g class="world">
+      <rect x="-120" y="-120" width="600" height="560" fill="url(#sky)"/>
+      <path d="M-120 326l70-40 52 28 78-58 66 48 44-26 72 48 60-32 158 66v140h-600z" fill="#33323a"/>
+      <path d="M-120 372l96-36 84 30 92-40 110 50 86-26 132 40v170h-600z" fill="#1d1d22"/>
+      <path d="M-120 422l150-22 120 18 140-26 190 32v140h-600z" fill="#0d0d10"/>
+      <circle class="sun" cx="234" cy="270" r="15"/>
+    </g>
+    <rect class="dim" width="360" height="440" fill="#000" fill-opacity=".58" mask="url(#cut)"/>
+    <path d="M142 68v304M218 68v304M66 169.3h228M66 270.7h228" stroke="#fff" stroke-opacity=".22" stroke-width=".7"/>
+    <rect x="66" y="68" width="228" height="304" fill="none" stroke="#fff" stroke-opacity=".75"/>
+    <path class="tick" d="M66 90V68h22M272 68h22v22M294 350v22h-22M88 372H66v-22" fill="none" stroke-width="3"/>
+    <circle cx="180" cy="220" r="30" fill="none" stroke="#fff" stroke-width="2.5"/>
+  </svg>
+  <div class="intro">
+    <h1>AI 相机</h1>
+    <p>转动手机，把圆点移进圆圈，就按快门。构图、裁切、修图都由它来。</p>
+    <button id="open" class="main" type="button" disabled>打开相机</button>
+    <div id="bar" hidden><i></i></div>
+    <p id="startMsg" role="status">正在准备…</p>
+    <p id="promise">照片只在你的手机里处理，不会上传。</p>
+  </div>
+  <div id="outside" hidden><strong>请换到浏览器里打开</strong><span>点右上角的 ··· ，选“在浏览器打开”。在这里相机多半打不开，照片也存不下来。</span><button id="copy" type="button">复制网址</button></div>
+</main>
+
+<main id="camera" hidden>
+  <header><div id="card"><span id="glyph"></span><div><strong id="say" role="status">随时可以按快门</strong><small id="why1">想拍哪一样，点一下它</small></div></div>
+    <button id="gear" type="button" aria-label="设置"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.6"/><circle cx="8" cy="16" r="2.6"/></svg></button></header>
+  <div id="stage">
+    <video id="video" playsinline muted autoplay></video>
+    <canvas id="overlay"></canvas>
+    <pre id="perf" hidden></pre><div id="flash"></div>
+    <button id="zoom" type="button" aria-label="回到 1 倍" hidden></button>
+    <button id="unpick" type="button" hidden>取消主体</button>
+  </div>
+  <p id="scene"></p>
+  <footer>
+    <button id="album" type="button" aria-label="看拍过的照片" disabled><canvas width="104" height="104"></canvas><b></b></button>
+    <button id="shutter" type="button" aria-label="拍摄"><i></i></button>
+    <button id="voice" type="button" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3.5L12 18V6L7.5 10z"/><path class="wave" d="M15.5 9.5a3.5 3.5 0 010 5M18 7a7 7 0 010 10"/><path class="mute" d="M16 9.5l5 5M21 9.5l-5 5"/></svg><span>语音开</span></button>
+  </footer>
+</main>
+
+<main id="review" hidden>
+  <div id="photo">
+    <div id="mat"><canvas id="result"></canvas><canvas id="before" hidden></canvas>
+      <div id="trim" hidden><i data-c="0 0"></i><i data-c="1 0"></i><i data-c="0 1"></i><i data-c="1 1"></i></div></div>
+    <p id="hint" role="status" hidden></p>
+    <div id="thumbs" role="group" aria-label="拍过的照片"></div>
+  </div>
+  <div id="cap"><strong id="brief"></strong><span id="tag"></span><p id="busy" role="status">正在挑最清楚的一张</p></div>
+  <div id="panel">
+    <div id="tray">
+      <div id="fixes" role="group" aria-label="P图"></div>
+      <div id="crops" role="group" aria-label="裁切" hidden></div>
+      <div id="looks" role="group" aria-label="滤镜" hidden></div>
+      <div id="story" aria-label="为什么这样拍、这样修" hidden></div>
+    </div>
+    <label class="slide" id="slide" hidden><span id="slideName">强度</span><input id="strength" type="range" min="0" max="100"><b id="slideVal"></b></label>
+  </div>
+  <div class="tabs" id="tabs" role="group" aria-label="工具"><button type="button" data-id="fixes" aria-pressed="true">P图</button><button type="button" data-id="crops" aria-pressed="false">裁切</button><button type="button" data-id="looks" aria-pressed="false">滤镜</button><button type="button" data-id="story" aria-pressed="false">为什么</button></div>
+  <div class="row"><button id="again" type="button" class="plain">继续拍</button><button id="keepAll" type="button" class="plain" hidden></button><button id="keep" type="button" class="main">存到相册</button></div>
+</main>
+
+<dialog id="sheet">
+  <form method="dialog">
+    <h2>设置</h2>
+    <label><span>带姿势<small>构图好了以后，用语音告诉对方怎么摆</small></span><input id="pose" type="checkbox"></label>
+    <label><span>显示性能<small>画面宽高、识别快慢，出问题时看</small></span><input id="showPerf" type="checkbox"></label>
+    <div class="row"><button id="test" type="button" class="plain">试听语音</button><button id="forget" type="button" class="plain">恢复默认口味</button></div>
+    <div class="row"><button class="main">完成</button></div>
+  </form>
+</dialog>
+<dialog id="kept">
+  <form method="dialog">
+    <h2>存进相册</h2>
+    <p id="keptSay"></p>
+    <img id="keptPic" alt="成片">
+    <div class="row"><button id="share" type="button" class="plain">发给别人</button><button class="main">完成</button></div>
+  </form>
+</dialog>
+<script>
+// 太旧的浏览器连代码都读不懂，先查一遍，说清楚该怎么办
+(function () {
+  var miss = [], c = document.createElement('canvas');
+  try { new Function('a', 'a ??= 1; return a?.b'); } catch (e) { miss.push('js'); }
+  if (!Array.prototype.at || !String.prototype.replaceAll || !window.HTMLDialogElement) miss.push('js');
+  if (!window.WebAssembly || !WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11]))) miss.push('simd');
+  if (!c.getContext('webgl2')) miss.push('gl');
+  // 微信、QQ、微博这些 App 里自带的浏览器多半用不了相机，也存不了照片
+  if (/MicroMessenger|QQ\/|Weibo|aweme|NewsArticle|XiaoHongShu|xhsdiscover|Instagram|FBA[NV]|Line\//i.test(navigator.userAgent)) { document.getElementById('outside').hidden = false; document.getElementById('copy').onclick = function () { var b = this, i = document.createElement('input'); i.value = location.href; document.body.appendChild(i); i.select(); i.setSelectionRange(0, 999); var ok = false; try { ok = document.execCommand('copy'); } catch (e) {} i.remove(); b.textContent = ok ? '复制好了，去浏览器里粘贴' : location.href; }; }
+  window.tooOld = miss.length > 0;
+  if (window.tooOld) { document.getElementById('startMsg').textContent = '这个浏览器版本太旧，跑不动。请在应用商店更新系统浏览器，或装一个新版 Chrome 再打开。（缺少：' + miss.join('、') + '）'; }
+})();
+</script>
+<script type="module">
+// 多线程要网站给两个响应头，免费的网页空间不给设，由 sw.js 补上：第一次来先装好它，自动刷新一次再开始。装不上也能用，只是认得慢一些
+const go = () => import('./js/app.js').catch(e => { console.error(e); document.getElementById('startMsg').textContent = '没加载完，多半是网络不好。刷新再试一次。'; }), sw = navigator.serviceWorker, KEY = 'portrait-camera.iso';
+let tried = true; try { tried = !!sessionStorage.getItem(KEY); } catch {}
+if (!window.tooOld) {
+  if (crossOriginIsolated || !sw || tried || location.hostname === 'localhost') go();
+  else try {
+    const ruled = new Promise(r => (sw.controller ? r(true) : sw.addEventListener('controllerchange', () => r(true), { once: true }))); await sw.register('sw.js');
+    if (await Promise.race([ruled, new Promise(r => setTimeout(r, 15000, false))])) { sessionStorage.setItem(KEY, '1'); location.reload(); } else go();
+  } catch (e) { console.warn(e); go(); }
+}
+</script>
+</body>
+</html>
