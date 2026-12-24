@@ -26,7 +26,7 @@ async function landmark(t, m) {
 
 // s：{canvas, info, seen, pitch}。habit：你平时存的滤镜
 export async function study(s, grader, habit, vfov) {
-  try { return await whole(s, grader, habit, vfov); } catch (e) { console.error('这张没看懂，按原样出片', e); return plain(s); }
+  try { return await whole(s, grader, habit, vfov); } catch (e) { console.error('这张没看懂，按原样出片', e); return plain(s, e.net ? '识别模型还没下完，这张先保留完整画面、只做基本调色。网络好了再拍，就会细修' : undefined); }
 }
 // 万一哪一步出错：照片不能丢，保留完整画面，只做最基本的调色
 function plain(s, why = '这张没能看懂在拍什么，先保留完整画面') {

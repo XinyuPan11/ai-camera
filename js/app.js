@@ -57,30 +57,36 @@ async function setZoom(z) { if (S.zoomMax < 1.2 || Math.abs(z - S.zoom) < .05) r
 let ready, opening = false;
 // 第一次来要下载识别模型，一直告诉人下到哪了。下过一次就存在手机里，以后不用再下
 // 左上角那行小字：认出来的题材；还没认出来、模型还在下载时，写下到哪了
-const label = t => { S.label = t; const n = t ? null : percent(EYE), s = t || (n == null ? '' : `正在下载认题材的模型 ${n}%`); if ($('scene').textContent !== s) $('scene').textContent = s; };
+const label = t => { S.label = t; const n = t || S.stuck ? null : percent(S.eyes ? EYE : LIVE), s = t || S.stuck || (n != null ? `正在下载识别模型 ${n}%` : S.eyes ? '' : '正在准备识别模型'); if ($('scene').textContent !== s) $('scene').textContent = s; };
 const HELLO = '点开后会听到一句“你好”，听到就说明语音正常。', MET = 'portrait-camera.met.v1'; $('open').disabled = false; $('startMsg').textContent = store.get(MET, 0) ? HELLO : '第一次要下载约 55 MB，之后就不用了，建议连着 Wi-Fi 打开。';
 setInterval(() => {
   if (S.view === 'start') { const n = percent(LIVE); $('bar').hidden = n == null; if (n != null) { $('bar').firstChild.style.width = `${n}%`; if (opening) $('startMsg').textContent = `正在下载识别模型 ${n}%，只有第一次要等`; } }
   else if (S.view === 'camera') label(S.label);
-  else if (!$('busy').hidden ) { const n = percent([...LIVE, ...EYE, ...STILL].filter(f => STILL.includes(f) || percent([f]) != null)); if (n != null && !/失败/.test($('busy').textContent)) $('busy').textContent = `正在下载修图工具 ${n}%，只有第一次要等`; }
+  else if (!$('busy').hidden ) { const n = percent([...LIVE, ...EYE, ...STILL].filter(f => STILL.includes(f) || percent([f]) != null)); if (n != null && !/失败/.test($('busy').textContent)) $('busy').textContent = `正在下载修图工具 ${n}%，可以先继续拍`; }
 }, 300);
-// 打开相机只等找人的模型。认题材、找主体的紧接着加载，并且先空跑一次热身；修图用的最后，不和取景抢
+// 第一次来、网又慢的时候，不让人对着开始页干等：相机先打开，能拍能存，识别下好了自己接上。先下找人的，再下认题材、找主体的，修图用的最后，不和取景抢。
+// 第一次来的人点了“打开相机”才开始下后面这些；断了网隔几秒自己再试
 const prepare = () => vision.initLive().catch(e => { ready = null; throw e; });
+let tapped; const agreed = store.get(MET, 0) ? Promise.resolve() : new Promise(r => { tapped = r; });
+async function eyes() {
+  for (let i = 0; !S.eyes; i++) try { S.stuck = ''; await (ready ??= prepare()); S.eyes = true; } catch (e) { console.warn('识别还没准备好', e); S.stuck = e.net ? '网络不太顺，正在重新下载识别模型' : '这台手机的识别没启动起来，照常拍就行'; if (!e.net) throw e; await Promise.race([later(Math.min(15000, 2000 * 2 ** i)), new Promise(r => addEventListener('online', r, { once: true }))]); }
+  S.stuck = ''; if (S.view === 'camera' && !S.pick) restart();
+}
 const warm = () => { const c = document.createElement('canvas'); c.width = c.height = 64; c.getContext('2d').fillRect(0, 0, 64, 64); return Promise.allSettled([scenes.classify(c, 64, 64), subject.find(c)]).then(r => r.forEach(v => v.reason && console.warn('识别没准备好，用到时再试', v.reason))); };
 const calm = async () => { while (S.view === 'camera' && !S.pool.length && !(coach.state === 'ready' && performance.now() - coach.at > 2500)) await later(300); };
-ready = prepare(); ready.catch(e => console.warn('模型没准备好，点打开相机时会重试', e));
-ready.then(warm).then(calm).then(() => vision.initStill()).then(() => layers.init()).then(() => store.set(MET, 1)).catch(e => console.warn('修图模型没准备好，出片时再试', e));
+const opened = eyes(); opened.catch(() => {});
+opened.then(() => agreed).then(warm).then(calm).then(() => vision.initStill()).then(() => layers.init()).then(() => store.set(MET, 1)).catch(e => console.warn('修图模型没准备好，出片时再试', e));
 voice.setOn(set.voice); voice.load(['hello', 'aim', 'stepL', 'stepR', 'stepBack', 'shade', 'raise', 'lower', 'closer', 'shutter', 'moveL', 'moveR', 'overhead', 'level', 'squat', 'backoff', 'nearer', 'whole', ...Object.keys(CUES)]);
 
 const ERR = { NotAllowedError: denied, NotFoundError: '没有找到摄像头。', NotReadableError: '相机正被其他应用占用，关掉它再试。', OverconstrainedError: '这个镜头打不开，刷新页面再试。' };
 $('open').onclick = async () => {
-  const btn = $('open'), msg = $('startMsg'); btn.disabled = opening = true;
+  const btn = $('open'), msg = $('startMsg'); btn.disabled = opening = true; tapped?.();
   // 这两件事 iPhone 要求必须在点击当下发起
   const sound = voice.unlock(), motion = window.DeviceOrientationEvent?.requestPermission?.().catch(() => 'denied');
   try {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error('当前地址不安全，浏览器不给用相机。请用 https:// 开头的地址打开。');
     msg.textContent = '正在打开相机…'; await openCamera();
-    msg.textContent = '正在准备识别模型，第一次会久一点…'; await (ready ??= prepare());
+    msg.textContent = '正在准备识别模型，第一次会久一点…'; await Promise.race([opened.catch(() => {}), later(1500)]);
     if (await motion !== 'denied' && !S.hears) { S.hears = true; addEventListener('deviceorientation', e => { if (e.beta == null) return; const g = angle(), a = attitude(e.beta, e.gamma, g), t = performance.now(); hold(a, t); S.att = { ...a, roll: wrap(a.roll - S.q), at: t };
       if (e.alpha != null) tracker.push(rotation(e.alpha, e.beta, e.gamma, S.q - g), t); }); }
     if (!await sound) { set.voice = false; voice.setOn(false); voiceUI('点我开语音'); }
@@ -126,7 +132,7 @@ function loop() {
   function tick(now, meta) {
     again(); push(perf.frames, performance.now());
     if (!os.ios && meta?.captureTime && meta.expectedDisplayTime) { const d = meta.expectedDisplayTime - meta.captureTime; if (d > 0 && d < 250) { push(lag.list, d); if (lag.list.length % 30 === 0) lag.ms = quant(lag.list, .5); } }
-    const t0 = performance.now(); if (S.view !== 'camera' || S.shooting || S.busy || S.seeing || !video.videoWidth || t0 < nextRun || (S.pick && !S.pick.set && t0 - S.pick.born < 3000) || (S.asking && !S.m && coach.state === 'look')) return; const { src, w, h } = sight(); if (S.shape && Math.abs(S.shape - w / h) > .1) { tracker.forget(); restart(true); } S.shape = w / h;   // 手机横竖换了，重新来
+    const t0 = performance.now(); if (!S.eyes || S.view !== 'camera' || S.shooting || S.busy || S.seeing || !video.videoWidth || t0 < nextRun || (S.pick && !S.pick.set && t0 - S.pick.born < 3000) || (S.asking && !S.m && coach.state === 'look')) return; const { src, w, h } = sight(); if (S.shape && Math.abs(S.shape - w / h) > .1) { tracker.forget(); restart(true); } S.shape = w / h;   // 手机横竖换了，重新来
     // 取图和拍摄时刻在这里定下，识别在后台线程慢慢算，算完再处理
     const ct = meta?.captureTime, shotAt = ct > t0 - 300 && ct <= t0 ? ct : t0 - 45, aspect = w / h, turn = S.turn; S.seeing = true;
     const img = thumb(src, aspect), finding = vision.detectLive(src, w, h), g = S.want && !S.asking && t0 > (S.calmAt ?? 0) ? (S.want = false, live.glance(src, w, h, img, shotAt)) : null;   // 找人和认题材同一帧一起开始
@@ -541,5 +547,5 @@ $('unpick').onclick = () => unpick('好，我自己来看');
 // 存一份在手机里，断网也能打开。等模型先到位再开始，不拖慢第一眼。有新版本、人又还没打开相机，就直接换上
 if (navigator.serviceWorker && location.hostname !== 'localhost') {
   const sw = navigator.serviceWorker, had = !!sw.controller; sw.addEventListener('controllerchange', () => { if (had && S.view === 'start' && !opening) location.reload(); });
-  ready.catch(() => {}).then(() => later(6000)).then(() => sw.register('sw.js')).then(() => sw.ready).then(async r => { await calm(); await later(8000); r.active.postMessage('keep'); }).catch(() => {});
+  opened.catch(() => {}).then(() => later(6000)).then(() => sw.register('sw.js')).then(() => sw.ready).then(async r => { await calm(); await later(8000); r.active.postMessage('keep'); }).catch(() => {});
 }

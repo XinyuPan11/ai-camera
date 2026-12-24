@@ -17,7 +17,7 @@ let spare = false; export const onSpare = () => spare;
 export async function initLive() {
   if (spare) return;
   try { await people.init(); const c = document.createElement('canvas'); c.width = 480; c.height = 640; c.getContext('2d').fillRect(0, 0, 480, 640); await people.find(c, 480, 640); return; }
-  catch (e) { console.warn('找人模型启动失败', e); if (retrySingle()) return new Promise(() => {}); }
+  catch (e) { if (e.net) throw e; console.warn('找人模型启动失败', e); if (retrySingle()) return new Promise(() => {}); }
   const opt = { runningMode: 'VIDEO', numPoses: 2, minPoseDetectionConfidence: .5, minPosePresenceConfidence: .5 };
   live = await make(PoseLandmarker, 'pose-full.task', 'GPU', opt).catch(() => make(PoseLandmarker, 'pose-full.task', 'CPU', opt)); spare = true;
 }

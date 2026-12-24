@@ -1,6 +1,6 @@
 // 三件事：1. 补上多线程要的两个响应头（免费网页空间不给设）；2. 边下载边报进度；3. 存一份，断网也能打开。
 // 代码整套一起换：改了任何代码，都要把 NAME 的编号加一，不然手机一直用旧的。换了模型就换文件名，再把 BIG 加一。
-const NAME = 'portrait-camera-v14', BIG = 'portrait-camera-big-2';
+const NAME = 'portrait-camera-v15', BIG = 'portrait-camera-big-2';
 const CODE = ['./', 'style.css', 'icon.svg', 'icon.png', 'manifest.webmanifest', ...'app measure compose coach track ort people poses looks scene voice vision pick grade face refine plan layers develop study live kinds subject target scenery tone scape phone trim glyph load'.split(' ').map(n => `js/${n}.js`)];
 const HEAVY = ['vendor/vision_bundle.mjs', 'vendor/wasm/vision_wasm_internal.js', 'vendor/wasm/vision_wasm_internal.wasm', 'vendor/ort/ort.wasm.min.mjs', 'vendor/ort/ort-wasm-simd-threaded.mjs', 'vendor/ort/ort-wasm-simd-threaded.wasm', 'models/people-2.onnx', 'models/person.tflite', 'models/scene-2.onnx', 'models/matte-2.onnx', 'models/subject.onnx', 'models/scene-text-2.json', 'models/face.task',
   ...'hello aim stepL stepR stepBack shade raise lower closer shutter moveL moveR overhead level squat backoff nearer whole turn weight chin squinch breathe leanin slow arm pocket away back walk cup lean hair view glance smile sit flower lookup light lights gather together'.split(' ').map(n => `audio/${n}.mp3`)];
